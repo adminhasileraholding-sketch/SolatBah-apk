@@ -1,0 +1,41 @@
+name: Bina APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Sediakan projek
+        run: |
+          mkdir -p app/www && cd app
+          cp ../index.html ../azan.m4a ../azan-subuh.m4a ../azan2.m4a www/
+          echo '{"appId":"my.hasilera.solatbah","appName":"Solat Bah","webDir":"www","plugins":{"CapacitorHttp":{"enabled":true}}}' > capacitor.config.json
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+          npx cap add android
+          RAW=android/app/src/main/res/raw
+          mkdir -p $RAW
+          cp ../azan.m4a ../azan2.m4a $RAW/
+          cp ../azan-subuh.m4a $RAW/azan_subuh.m4a
+          python3 -c "import wave;w=wave.open('$RAW/senyap.wav','wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(8000);w.writeframes(bytes(1600))"
+          sed -i 's|</manifest>|<uses-permission android:name="android.permission.USE_EXACT_ALARM"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/></manifest>|' android/app/src/main/AndroidManifest.xml
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for d in $RES/mipmap-*; do cp ../icon-512.png $d/ic_launcher.png; cp ../icon-512.png $d/ic_launcher_round.png; done
+      - name: Bina
+        run: cd app/android && ./gradlew assembleDebug
+      - name: Terbitkan APK (tanpa zip)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk SolatBah-Apk.apk
+          gh release create v${{ github.run_number }} SolatBah-Apk.apk --title "SolatBah-Apk v${{ github.run_number }}" --notes "APK ujian Solat Bah"
