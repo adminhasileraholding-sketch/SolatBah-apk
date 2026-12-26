@@ -255,4 +255,20 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)set()});
 set();
 }
 </script>
+  <script>
+// Countdown bergerak setiap saat
+let kunciKira;
+setInterval(()=>{
+  if($('in').hidden||!hari.length)return;
+  const kini=new Date(), saat=w=>{const[j,m,s=0]=w.split(':');return j*3600+m*60+ +s};
+  const s=saat(kini.toLocaleTimeString('en-GB',{timeZone:'Asia/Kuching',hour12:false}));
+  let i=hari.findIndex(h=>saat(h[1])>s);
+  const esok=i<0; if(esok)i=0;
+  const b=saat(hari[i][1])-s+(esok?86400:0), d=n=>String(n).padStart(2,'0');
+  $('next').textContent=hari[i][0]+' '+hari[i][1].slice(0,5)+(esok?' (esok)':'');
+  $('baki').textContent='dalam '+d(Math.floor(b/3600))+':'+d(Math.floor(b/60)%60)+':'+d(b%60);
+  const kunci=kini.toLocaleDateString('en-GB',{timeZone:'Asia/Kuching'})+i;
+  if(kunciKira&&kunciKira!==kunci){kunciKira=kunci;times()} else kunciKira=kunci;
+},1000);
+</script>
 </body></html>
